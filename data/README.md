@@ -48,3 +48,5 @@ df = pd.read_csv("data/places_county_clean_wide.csv", dtype={"locationid": str})
 - PLACES values are model-based estimates, not direct survey counts. Use the confidence limits when comparing counties.
 - Indicators: `DIABETES`, `OBESITY` and `ACCESS2` (lack of health insurance).
 - Counties missing any of the three indicators are left out of the wide file.
+- Kentucky and Pennsylvania are not included. CDC did not provide estimates for these states for the 2023 BRFSS-based measures (diabetes, obesity, lack of health insurance) in the 2025 release.
+- The national "United States" summary row from the raw file is removed, so the files contain counties only.
