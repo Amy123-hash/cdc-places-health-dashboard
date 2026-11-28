@@ -77,6 +77,8 @@ def clean_places(input_path, output_dir="cleaned"):
 
     # --- 2. Keep only what the dashboard needs -------------------------------
     df = df[KEEP_COLUMNS].copy()
+    raw_states = set(df["statedesc"].dropna().str.strip().unique())
+    raw_states.discard("United States")  # national summary, not a state
     df["measureid"] = df["measureid"].str.strip().str.upper()
     df = df[df["measureid"].isin(MEASURES)]
     print(f"After keeping the 3 indicators: {len(df):,} rows")
@@ -91,13 +93,29 @@ def clean_places(input_path, output_dir="cleaned"):
         "totalpop18plus",
     ]
     for col in numeric_cols:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
+        # Remove thousands separators first: "58,805" -> "58805".
+        # Without this, to_numeric turns those values into blanks.
+        cleaned = df[col].str.replace(",", "", regex=False).str.strip()
+        df[col] = pd.to_numeric(cleaned, errors="coerce")
+
+    for col in ["totalpopulation", "totalpop18plus"]:
+        n_blank = df[col].isna().sum()
+        if n_blank:
+            print(f"Warning: {n_blank:,} blank values in {col} after cleaning")
 
     # County FIPS code must stay a 5-character text value (leading zeros matter)
     df["locationid"] = df["locationid"].str.strip().str.zfill(5)
 
     for col in ["stateabbr", "statedesc", "locationname", "data_value_type"]:
         df[col] = df[col].str.strip()
+
+    # The raw file includes a national "United States" summary row (FIPS 00059).
+    # It is not a county, so remove it or it shows up as a fake state with a
+    # population of ~335 million.
+    national = df["stateabbr"].eq("US") | df["statedesc"].str.lower().eq("united states")
+    if national.any():
+        print(f"Removed {national.sum():,} national (United States) summary rows")
+    df = df[~national]
 
     # --- 4. Remove bad rows --------------------------------------------------
     before = len(df)
@@ -153,7 +171,25 @@ def clean_places(input_path, output_dir="cleaned"):
     incomplete = wide[indicator_cols].isna().any(axis=1).sum()
     if incomplete:
         print(f"Note: {incomplete:,} counties are missing at least one indicator")
+    dropped = wide[wide[indicator_cols].isna().any(axis=1)]
     wide = wide.dropna(subset=indicator_cols).reset_index(drop=True)
+
+    # State coverage check: which states are missing from the final file, and why
+    lost_states = sorted(raw_states - set(wide["statedesc"]))
+    if lost_states:
+        print(f"\nWARNING: {len(lost_states)} state(s) missing from the wide file: {lost_states}")
+        for st in lost_states:
+            in_long = (df["statedesc"] == st).sum()
+            lost_rows = dropped[dropped["statedesc"] == st]
+            print(f"  {st}: {in_long} rows in long file, "
+                  f"{len(lost_rows)} counties dropped for missing indicators")
+            if in_long:
+                print(f"    measures present: {sorted(df.loc[df['statedesc'] == st, 'measureid'].unique())}")
+            elif len(lost_rows) == 0:
+                print("    No rows for the 3 indicators in the raw file, so this is a gap "
+                      "in the CDC data, not a cleaning problem.")
+    else:
+        print(f"\nAll {len(raw_states)} states/DC in the raw file are in the wide file.")
 
     wide_path = output_dir / "places_county_clean_wide.csv"
     wide.to_csv(wide_path, index=False)
