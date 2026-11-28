@@ -54,6 +54,24 @@ To regenerate the cleaned files from the raw CDC data:
 The script keeps the three dashboard indicators (`DIABETES`, `OBESITY`, `ACCESS2`), removes missing and duplicate rows, and writes both CSVs to the `data/` folder.
 
 
+## Dashboard
+
+Use the sidebar to pick a state (or all states), an indicator, and any counties you want to compare. The dashboard has these tabs:
+
+- **Map**: county map of the selected indicator, with selected counties outlined.
+- **County rankings**: highest or lowest counties, with 95% confidence intervals and lines for the state and national values.
+- **Distribution**: how the indicator is spread across counties.
+- **Compare indicators**: scatter plot of any two indicators, with a trend line and correlation.
+- **Selected counties**: each selected county next to its state average and the national estimate, plus a table that marks a county as higher or lower than its state only when its whole confidence interval is above or below the state average.
+- **State summaries**: county average, median, range and rank for every state.
+- **Data table**: the county data in view, with a CSV download.
+
+How the numbers are calculated:
+
+- The national values come from the U.S. row in the cleaned file (CDC's own national estimate). That row is kept out of the county charts.
+- State values are simple averages of that state's county estimates. Population counts in the cleaned file are mostly blank, so the averages are not weighted by population.
+- The map needs an internet connection the first time it loads, to download county outlines.
+
 ## Technologies
 
 - Python
@@ -69,8 +87,8 @@ The script keeps the three dashboard indicators (`DIABETES`, `OBESITY`, `ACCESS2
 cdc-places-health-dashboard/
 ├── data/              # Place the downloaded PLACES CSV here (not tracked in Git)
 ├── notebooks/         # Data exploration (data_exploration.ipynb)
-├── src/               # Data cleaning and analysis scripts
-├── app.py             # Streamlit dashboard (planned)
+├── src/               # Data cleaning script and dashboard helper functions
+├── app.py             # Streamlit dashboard
 ├── requirements.txt   # Project dependencies
 └── README.md
 ```
@@ -106,7 +124,7 @@ cd cdc-places-health-dashboard
    jupyter notebook notebooks/data_exploration.ipynb
    ```
 
-6. Launch the dashboard (once `app.py` is added):
+6. Launch the dashboard:
 
    ```bash
    streamlit run app.py
