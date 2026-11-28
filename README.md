@@ -27,6 +27,8 @@ Dataset: https://data.cdc.gov/500-Cities-Places/PLACES-Local-Data-for-Better-Hea
 
 **Data notes:** PLACES values are model-based estimates, not direct survey counts for each county. Treat small differences between counties with caution, and use the confidence intervals included in the dataset when interpreting comparisons.
 
+**Coverage:** Kentucky and Pennsylvania are not included. CDC did not provide estimates for these states for the 2023 BRFSS-based measures (diabetes, obesity, lack of health insurance) in the 2025 release.
+
 ### Getting the data
 
 The cleaned data is already included in the repository, so you can use it directly:
