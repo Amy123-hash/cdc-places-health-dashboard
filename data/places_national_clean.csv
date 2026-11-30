@@ -1,0 +1,2 @@
+locationid,stateabbr,statedesc,locationname,diabetes_pct,obesity_pct,uninsured_pct,diabetes_pct_low,diabetes_pct_high,obesity_pct_low,obesity_pct_high,uninsured_pct_low,uninsured_pct_high,totalpopulation,totalpop18plus
+00059,US,United States,United States,10.3,32.9,11.5,10.1,10.5,32.5,33.2,11.2,11.9,334914895,262083034
