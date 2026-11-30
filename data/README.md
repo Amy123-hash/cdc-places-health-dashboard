@@ -28,6 +28,10 @@ One row per county, using age-adjusted prevalence.
 
 One row per county, measure and estimate type (age-adjusted and crude prevalence). It has the columns `year`, `stateabbr`, `statedesc`, `locationname`, `locationid`, `measureid`, `measure`, `data_value_type`, `data_value`, `low_confidence_limit`, `high_confidence_limit`, `totalpopulation` and `totalpop18plus`.
 
+### `places_national_clean.csv`
+
+CDC's national "United States" estimate for the same three indicators (age-adjusted). It has one row and the same columns as the wide file. It is kept separate from the county files so it does not appear as a state.
+
 ## Loading the data
 
 Keep the county code as text so leading zeros are preserved:
@@ -36,6 +40,7 @@ Keep the county code as text so leading zeros are preserved:
 import pandas as pd
 
 df = pd.read_csv("data/places_county_clean_wide.csv", dtype={"locationid": str})
+national = pd.read_csv("data/places_national_clean.csv", dtype={"locationid": str})
 ```
 
 ## Regenerating the files
@@ -43,10 +48,12 @@ df = pd.read_csv("data/places_county_clean_wide.csv", dtype={"locationid": str})
 1. Download the county-level CSV from the source link above.
 2. Run: `python src/clean_data.py <raw_file.csv> data`
 
+This writes all three cleaned files to the `data/` folder.
+
 ## Notes
 
 - PLACES values are model-based estimates, not direct survey counts. Use the confidence limits when comparing counties.
 - Indicators: `DIABETES`, `OBESITY` and `ACCESS2` (lack of health insurance).
 - Counties missing any of the three indicators are left out of the wide file.
 - Kentucky and Pennsylvania are not included. CDC did not provide estimates for these states for the 2023 BRFSS-based measures (diabetes, obesity, lack of health insurance) in the 2025 release.
-- The national "United States" summary row from the raw file is removed, so the files contain counties only.
+- The national "United States" summary row from the raw file is not in the county files. It is saved separately in `places_national_clean.csv`.
