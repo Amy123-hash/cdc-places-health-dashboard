@@ -35,10 +35,7 @@ The cleaned data is already included in the repository, so you can use it direct
 
 - `data/places_county_clean_wide.csv`: one row per county with the diabetes, obesity and uninsured percentages (age-adjusted), confidence limits and population. The dashboard loads this file.
 - `data/places_county_clean_long.csv`: one row per county, measure and estimate type, including crude prevalence.
-
-### `places_national_clean.csv`
-
-CDC's national "United States" estimate for the same three indicators, one row, same columns as the wide file. Kept separate from the county files so it doesn't appear as a state.
+- `data/places_national_clean.csv`: CDC's national estimate for the same three indicators (one row).
 
 When loading the data in pandas, keep the county code as text so leading zeros are preserved:
 
