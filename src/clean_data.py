@@ -2,10 +2,14 @@
 Clean the CDC PLACES county-level data for the dashboard.
 
 Input : the raw PLACES county CSV downloaded from data.cdc.gov
-Output: two files written to the output folder
+Output: three files written to the output folder
     - places_county_clean_long.csv : one row per county / measure / estimate type
     - places_county_clean_wide.csv : one row per county, one column per indicator
                                      (this is the file the dashboard should load)
+    - places_national_clean.csv    : one row with CDC's national "United States"
+                                     estimate for the same indicators, same
+                                     columns as the wide file (kept separate so
+                                     it does not appear as a fake county/state)
 
 How to run
 ----------
@@ -115,6 +119,7 @@ def clean_places(input_path, output_dir="cleaned"):
     national = df["stateabbr"].eq("US") | df["statedesc"].str.lower().eq("united states")
     if national.any():
         print(f"Removed {national.sum():,} national (United States) summary rows")
+    national_df = df[national].copy()  # saved separately below
     df = df[~national]
 
     # --- 4. Remove bad rows --------------------------------------------------
@@ -194,10 +199,39 @@ def clean_places(input_path, output_dir="cleaned"):
     wide_path = output_dir / "places_county_clean_wide.csv"
     wide.to_csv(wide_path, index=False)
 
+    # --- 6b. National estimate (CDC's own "United States" row) ---------------
+    nat = national_df.dropna(subset=["data_value"])
+    nat = nat[nat["data_value_type"] == PREFERRED_TYPE]
+    national_path = output_dir / "places_national_clean.csv"
+    if nat.empty:
+        print("\nNote: no national (United States) estimate found, so no national file was written.")
+        national_path = None
+    else:
+        row = {
+            "locationid": nat["locationid"].iloc[0],
+            "stateabbr": "US",
+            "statedesc": "United States",
+            "locationname": "United States",
+        }
+        for mid, name in MEASURES.items():
+            m = nat[nat["measureid"] == mid]
+            if m.empty:
+                continue
+            row[name] = m["data_value"].iloc[0]
+            row[f"{name}_low"] = m["low_confidence_limit"].iloc[0]
+            row[f"{name}_high"] = m["high_confidence_limit"].iloc[0]
+        row["totalpopulation"] = nat["totalpopulation"].iloc[0]
+        row["totalpop18plus"] = nat["totalpop18plus"].iloc[0]
+        nat_wide = pd.DataFrame([row])
+        nat_wide = nat_wide[[c for c in ordered if c in nat_wide.columns]]
+        nat_wide.to_csv(national_path, index=False)
+
     # --- 7. Summary ----------------------------------------------------------
     print(f"\nDone. Estimate type used for the wide file: {PREFERRED_TYPE}")
     print(f"  {long_path}  ({len(df):,} rows)")
     print(f"  {wide_path}  ({len(wide):,} counties, {wide['statedesc'].nunique()} states/DC)")
+    if national_path is not None:
+        print(f"  {national_path}  (1 row: CDC national estimate)")
     print("\nQuick check of indicator ranges (percent):")
     print(wide[indicator_cols].describe().loc[["min", "mean", "max"]].round(1))
     return df, wide
