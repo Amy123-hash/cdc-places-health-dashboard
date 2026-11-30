@@ -17,6 +17,7 @@ from plotly.subplots import make_subplots
 from src.dashboard_helpers import (
     INDICATORS,
     SHORT_LABELS,
+    area_averages,
     comparison_table,
     correlation,
     load_data,
@@ -37,8 +38,8 @@ COUNTY_SHAPES_URL = (
 # Chart colors
 COUNTY_COLOR = "#257de0"      # every county
 SELECTED_COLOR = "#f47230"    # counties picked in the sidebar
-STATE_LINE_COLOR = "#666666"  # state (or all-county) average line
-NATIONAL_LINE_COLOR = "#191919"  # national estimate line
+STATE_LINE_COLOR = "#666666"  # state average line
+NATIONAL_LINE_COLOR = "#191919"  # U.S. average line
 TREND_LINE_COLOR = "#9c9c9c"
 MAP_COLORS = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
 
@@ -51,6 +52,12 @@ MAP_FIPS_FIXES = {
 
 # Fewest counties needed before we report a correlation
 MIN_COUNTIES_FOR_CORRELATION = 10
+
+# Shown near the map and the state comparison so the gap doesn't look like a bug
+MISSING_STATES_NOTE = (
+    "Kentucky and Pennsylvania aren't shown because CDC didn't provide diabetes, "
+    "obesity or health insurance estimates for them in the 2025 PLACES release."
+)
 
 st.set_page_config(page_title="CDC PLACES County Health Dashboard", layout="wide")
 
@@ -88,8 +95,8 @@ def style_figure(fig, height=450):
 
 def add_reference_lines(fig, avg_value, avg_label, national_value, **position):
     """
-    Draw a dashed line at the county average and a dotted line at the national
-    estimate. Extra arguments (like row=2, col=1) pick the subplot.
+    Draw a dashed line at the state average and a dotted line at the U.S.
+    average. Extra arguments (like row=2, col=1) pick the subplot.
     """
     fig.add_vline(
         x=avg_value,
@@ -136,11 +143,11 @@ axis_label = SHORT_LABELS[indicator]
 if state == ALL_STATES:
     in_view = counties
     area_name = "U.S."
-    avg_label = "County avg"
+    avg_label = "U.S. avg"
 else:
     in_view = counties[counties["statedesc"] == state]
     area_name = state
-    avg_label = f"{state} county avg"
+    avg_label = f"{state} avg"
 
 selected_labels = st.sidebar.multiselect(
     "Counties to compare",
@@ -158,6 +165,7 @@ st.sidebar.caption(
 )
 
 national_values = national if national is not None else {}
+in_view_averages = area_averages(in_view)
 
 # ----------------------------------------------------------------------------
 # Header and headline numbers
@@ -170,25 +178,24 @@ st.write(
 
 metric_columns = st.columns(len(INDICATORS))
 for column, (col, label) in zip(metric_columns, INDICATORS.items()):
-    average = in_view[col].mean()
+    average = in_view_averages[col]
     delta = None
-    if col in national_values:
+    if state != ALL_STATES and col in national_values:
         delta = f"{average - national_values[col]:+.1f} pts vs U.S. ({national_values[col]:.1f}%)"
     column.metric(
-        label=f"{label}: county average",
+        label=f"{label}: {area_name} average",
         value=f"{average:.1f}%",
         delta=delta,
         delta_color="inverse",  # higher is worse for all three indicators
-        help="Simple average of the county estimates. Every county counts the same, "
-        "so this is not the same as the state's overall rate.",
+        help="Average of the county estimates, weighted by each county's adult "
+        "population. It's close to, but not the same as, CDC's own state or national rate.",
         border=True,
     )
 
-if state == ALL_STATES:
-    st.caption("Kentucky and Pennsylvania are not in this data file.")
-
-avg_value = in_view[indicator].mean()
+avg_value = in_view_averages[indicator]
 national_value = national_values[indicator] if indicator in national_values else None
+# In the all-states view the average line already is the U.S. line, so don't draw it twice
+national_line = national_value if state != ALL_STATES else None
 
 (
     tab_map,
@@ -265,6 +272,9 @@ with tab_map:
             "data uses their newer boundaries, which the map outlines don't have yet."
         )
 
+    if state == ALL_STATES:
+        st.info(MISSING_STATES_NOTE)
+
 # ----------------------------------------------------------------------------
 # County rankings
 # ----------------------------------------------------------------------------
@@ -314,7 +324,7 @@ with tab_rank:
 
     fig.update_yaxes(categoryorder="array", categoryarray=ranked["county_label"].tolist())
     fig.update_xaxes(title=axis_label, rangemode="tozero")
-    add_reference_lines(fig, avg_value, avg_label, national_value)
+    add_reference_lines(fig, avg_value, avg_label, national_line)
     style_figure(fig, height=max(350, 26 * top_n + 120))
     fig.update_layout(showlegend=bool(is_selected.any()))
     st.plotly_chart(fig, theme=None)
@@ -367,7 +377,7 @@ with tab_dist:
             col=1,
         )
 
-    add_reference_lines(fig, avg_value, avg_label, national_value, row=2, col=1)
+    add_reference_lines(fig, avg_value, avg_label, national_line, row=2, col=1)
     fig.update_xaxes(title=axis_label, row=2, col=1)
     fig.update_yaxes(title="Number of counties", row=2, col=1)
     fig.update_yaxes(showticklabels=False, row=1, col=1)
@@ -509,11 +519,11 @@ with tab_selected:
                     x=table[state_avg_col],
                     y=table["County"],
                     mode="markers",
-                    name="State county average",
+                    name="State average",
                     legendgroup="state",
                     showlegend=(i == 1),
                     marker=dict(color=STATE_LINE_COLOR, size=10, symbol="diamond-open", line_width=2),
-                    hovertemplate="State county average: %{x:.1f}%<extra></extra>",
+                    hovertemplate="State average: %{x:.1f}%<extra></extra>",
                 ),
                 row=1,
                 col=i,
@@ -533,14 +543,14 @@ with tab_selected:
         st.plotly_chart(fig, theme=None)
         st.caption(
             "Orange dots are the county estimates with their 95% confidence intervals. "
-            "Gray diamonds are the average of all counties in that county's state. "
-            "The dotted line is the national estimate."
+            "Gray diamonds are the average for that county's state. "
+            "The dotted line is the U.S. average."
         )
 
         st.markdown("**Comparison table**")
         st.write(
             "A county is marked **Higher** or **Lower** only when its whole confidence "
-            "interval is above or below its state's county average."
+            "interval is above or below its state's average."
         )
         st.dataframe(table, hide_index=True)
 
@@ -548,16 +558,17 @@ with tab_selected:
 # State summaries
 # ----------------------------------------------------------------------------
 with tab_states:
-    st.subheader(f"Summary for {area_name if state != ALL_STATES else 'all counties'}")
+    st.subheader(f"Summary for {area_name if state != ALL_STATES else 'all states'}")
     st.dataframe(scope_summary(in_view, national), hide_index=True)
 
     st.subheader(f"{indicator_label}: state comparison")
+    st.info(MISSING_STATES_NOTE)
     states = state_summary(counties, indicator)
 
     if state != ALL_STATES:
         row = states[states["state"] == state].iloc[0]
         sentence = (
-            f"{state}'s county average is **{row['average']:.1f}%**, which ranks "
+            f"{state}'s average is **{row['average']:.1f}%**, which ranks "
             f"**{row['rank']} of {len(states)}** (1 = highest)."
         )
         if row["counties"] > 1:
@@ -580,12 +591,12 @@ with tab_states:
                 marker_color=color,
                 marker_cornerradius=4,
                 customdata=rows[["state", "counties", "median"]],
-                hovertemplate="<b>%{customdata[0]}</b><br>County average: %{y:.1f}%<br>"
-                "Median: %{customdata[2]:.1f}%<br>Counties: %{customdata[1]}<extra></extra>",
+                hovertemplate="<b>%{customdata[0]}</b><br>Average: %{y:.1f}%<br>"
+                "Median county: %{customdata[2]:.1f}%<br>Counties: %{customdata[1]}<extra></extra>",
             )
         )
     fig.update_xaxes(categoryorder="array", categoryarray=states["abbr"].tolist(), tickangle=0)
-    fig.update_yaxes(title=f"County average, {axis_label}", rangemode="tozero")
+    fig.update_yaxes(title=f"State average, {axis_label}", rangemode="tozero")
     if national_value is not None:
         fig.add_hline(
             y=national_value,
@@ -605,16 +616,19 @@ with tab_states:
             "state": "State",
             "abbr": "Abbr",
             "counties": "Counties",
-            "average": st.column_config.NumberColumn("County average (%)", format="%.1f"),
-            "median": st.column_config.NumberColumn("Median (%)", format="%.1f"),
+            "adults": st.column_config.NumberColumn("Adults (18+)", format="localized"),
+            "average": st.column_config.NumberColumn("Average, weighted (%)", format="%.1f"),
+            "county_average": st.column_config.NumberColumn("County average (%)", format="%.1f"),
+            "median": st.column_config.NumberColumn("Median county (%)", format="%.1f"),
             "lowest": st.column_config.NumberColumn("Lowest county (%)", format="%.1f"),
             "highest": st.column_config.NumberColumn("Highest county (%)", format="%.1f"),
             "rank": "Rank",
         },
     )
     st.caption(
-        "State numbers are simple averages of county estimates, because the data file "
-        "doesn't have usable population counts. Small counties count as much as big ones."
+        "State and U.S. averages are county estimates weighted by adult population, so big "
+        "counties count more. County average is the simple average, where every county "
+        "counts the same."
     )
 
 # ----------------------------------------------------------------------------
@@ -622,10 +636,16 @@ with tab_states:
 # ----------------------------------------------------------------------------
 with tab_data:
     st.subheader("County data")
-    columns = ["locationid", "locationname", "statedesc"] + [
+    columns = ["locationid", "locationname", "statedesc", "totalpopulation", "totalpop18plus"] + [
         c for col in INDICATORS for c in (col, f"{col}_low", f"{col}_high")
     ]
-    new_names = {"locationid": "FIPS", "locationname": "County", "statedesc": "State"}
+    new_names = {
+        "locationid": "FIPS",
+        "locationname": "County",
+        "statedesc": "State",
+        "totalpopulation": "Population",
+        "totalpop18plus": "Adults (18+)",
+    }
     for col, label in SHORT_LABELS.items():
         new_names[col] = label
         new_names[f"{col}_low"] = f"{label} low CI"

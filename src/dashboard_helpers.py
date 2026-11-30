@@ -7,14 +7,14 @@ notebook or tested on their own.
 
 Notes on the data
 -----------------
-- The wide file has one row per county. It also has one national row
-  (stateabbr "US", locationid "00059"). That row is CDC's own estimate for the
-  whole country, so we keep it as the national benchmark and take it out of the
-  county data.
-- The population columns are almost all blank in the cleaned file, so the
-  state summaries are *unweighted*: every county counts the same, whether it
-  has 500 people or 5 million. A state's county average is therefore not the
-  same thing as that state's overall prevalence.
+- The wide file has one row per county. Kentucky and Pennsylvania are not in
+  it, because CDC did not provide estimates for them in this release.
+- State and U.S. averages are weighted by each county's adult population
+  (totalpop18plus), so a county with 5 million adults counts more than one with
+  500. The uninsured measure only covers ages 18-64, but the file only has the
+  18+ population, so we use that as the weight for all three indicators.
+- These averages are calculated from the county estimates. They are close to,
+  but not the same as, CDC's own state or national estimates.
 """
 
 from pathlib import Path
@@ -40,6 +40,11 @@ SHORT_LABELS = {
     "uninsured_pct": "Uninsured (%)",
 }
 
+# Adult population, used to weight state and U.S. averages
+WEIGHT_COL = "totalpop18plus"
+
+# Older versions of the cleaned file had a national "United States" row.
+# We drop it if it's there, so it never gets counted as a county.
 NATIONAL_ABBR = "US"
 
 
@@ -53,23 +58,37 @@ def load_data(path=DATA_PATH):
     Returns
     -------
     counties : DataFrame
-        One row per county (the national row removed), with an extra
-        "county_label" column like "Autauga, AL" for dropdowns and charts.
-    national : Series or None
-        The national estimate for each indicator, or None if the file has no
-        national row.
+        One row per county, with an extra "county_label" column like
+        "Autauga, AL" for dropdowns and charts.
+    national : Series
+        The U.S. average of each indicator, weighted by adult population
+        (every state in the file plus DC).
     """
     df = pd.read_csv(path, dtype={"locationid": str})
 
-    is_national = df["stateabbr"] == NATIONAL_ABBR
-    national = None
-    if is_national.any():
-        national = df.loc[is_national, list(INDICATORS)].iloc[0]
-
-    counties = df[~is_national].copy()
+    counties = df[df["stateabbr"] != NATIONAL_ABBR].copy()
     counties["county_label"] = counties["locationname"] + ", " + counties["stateabbr"]
     counties = counties.sort_values(["statedesc", "locationname"]).reset_index(drop=True)
+
+    national = area_averages(counties)
     return counties, national
+
+
+# ----------------------------------------------------------------------------
+# Population-weighted averages
+# ----------------------------------------------------------------------------
+def weighted_average(df, col):
+    """Average of one indicator across counties, weighted by adult population."""
+    valid = df[col].notna() & df[WEIGHT_COL].notna()
+    weights = df.loc[valid, WEIGHT_COL]
+    if weights.sum() == 0:
+        return df[col].mean()
+    return (df.loc[valid, col] * weights).sum() / weights.sum()
+
+
+def area_averages(df):
+    """Population-weighted average of every indicator for a group of counties."""
+    return pd.Series({col: weighted_average(df, col) for col in INDICATORS})
 
 
 # ----------------------------------------------------------------------------
@@ -79,28 +98,44 @@ def state_summary(counties, indicator):
     """
     One row per state for a single indicator.
 
-    Columns: state, number of counties, county average, median, lowest and
-    highest county value, and the state's rank (1 = highest county average).
+    Columns: state, number of counties, adult population, population-weighted
+    average, simple county average (every county counts the same), median,
+    lowest and highest county value, and the state's rank
+    (1 = highest weighted average).
     """
     summary = (
-        counties.groupby(["statedesc", "stateabbr"])[indicator]
-        .agg(counties="count", average="mean", median="median", lowest="min", highest="max")
+        counties.groupby(["statedesc", "stateabbr"])
+        .agg(
+            counties=(indicator, "count"),
+            adults=(WEIGHT_COL, "sum"),
+            county_average=(indicator, "mean"),
+            median=(indicator, "median"),
+            lowest=(indicator, "min"),
+            highest=(indicator, "max"),
+        )
         .reset_index()
         .rename(columns={"statedesc": "state", "stateabbr": "abbr"})
     )
+    weighted = state_averages(counties)[indicator]
+    summary.insert(4, "average", summary["abbr"].map(weighted))
+
     summary["rank"] = summary["average"].rank(ascending=False, method="min").astype(int)
     summary = summary.sort_values("average", ascending=False).reset_index(drop=True)
     return summary
 
 
 def state_averages(counties):
-    """Unweighted county average of every indicator, one row per state."""
-    return counties.groupby("stateabbr")[list(INDICATORS)].mean()
+    """Population-weighted average of every indicator, one row per state."""
+    weighted_sums = counties[list(INDICATORS)].mul(counties[WEIGHT_COL], axis=0)
+    weighted_sums["stateabbr"] = counties["stateabbr"]
+    totals = weighted_sums.groupby("stateabbr").sum()
+    adults = counties.groupby("stateabbr")[WEIGHT_COL].sum()
+    return totals.div(adults, axis=0)
 
 
 def compare_to_state_average(selected, counties):
     """
-    Compare each selected county to the average of the counties in its own state.
+    Compare each selected county to its own state's population-weighted average.
 
     For each indicator we add:
       - <indicator>_state_avg : the state's county average
@@ -150,9 +185,10 @@ def comparison_table(selected, counties):
 def scope_summary(counties, national=None):
     """
     Summary of every indicator for the counties currently in view: number of
-    counties, county average, median, lowest, highest, and the national
-    estimate for reference.
+    counties, population-weighted average, simple county average, median,
+    lowest, highest, and the U.S. average for reference.
     """
+    averages = area_averages(counties)
     rows = []
     for col, label in INDICATORS.items():
         values = counties[col]
@@ -160,11 +196,12 @@ def scope_summary(counties, national=None):
             {
                 "Indicator": label,
                 "Counties": int(values.count()),
+                "Average, weighted (%)": round(averages[col], 1),
                 "County average (%)": round(values.mean(), 1),
-                "Median (%)": round(values.median(), 1),
+                "Median county (%)": round(values.median(), 1),
                 "Lowest (%)": round(values.min(), 1),
                 "Highest (%)": round(values.max(), 1),
-                "National estimate (%)": round(national[col], 1) if national is not None else None,
+                "U.S. average (%)": round(national[col], 1) if national is not None else None,
             }
         )
     return pd.DataFrame(rows)

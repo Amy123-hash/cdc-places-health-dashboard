@@ -70,8 +70,9 @@ Use the sidebar to pick a state (or all states), an indicator, and any counties 
 
 How the numbers are calculated:
 
-- The national values come from the U.S. row in the cleaned file (CDC's own national estimate). That row is kept out of the county charts.
-- State values are simple averages of that state's county estimates. Population counts in the cleaned file are mostly blank, so the averages are not weighted by population.
+- State and U.S. averages are population-weighted: each county's estimate is weighted by its adult population (`totalpop18plus`), so large counties count more than small ones. The uninsured measure covers ages 18-64, but the file only has the 18+ population, so that is used as the weight for all three indicators.
+- These averages are calculated from the county estimates, so they are close to, but not exactly the same as, CDC's own state and national estimates. The U.S. average covers every state in the file plus DC (Kentucky and Pennsylvania are not included).
+- The State summaries tab also shows the simple county average, where every county counts the same, and the median county.
 - The map needs an internet connection the first time it loads, to download county outlines.
 
 ## Technologies
