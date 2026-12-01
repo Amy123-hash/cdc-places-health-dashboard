@@ -90,7 +90,9 @@ How the numbers are calculated:
 ```
 cdc-places-health-dashboard/
 ├── data/              # Place the downloaded PLACES CSV here (not tracked in Git)
-├── notebooks/         # Data exploration (data_exploration.ipynb)
+├── notebooks/         # Data exploration and validation
+    ├──data_exploration.ipynb
+    ├──dashboard_validation.ipynb
 ├── src/               # Data cleaning script and dashboard helper functions
 ├── app.py             # Streamlit dashboard
 ├── requirements.txt   # Project dependencies
@@ -102,8 +104,8 @@ cdc-places-health-dashboard/
 1. Clone the repository and move into it:
 
    ```bash
- git clone <repository-url>
-cd cdc-places-health-dashboard
+   git clone <repository-url>
+   cd cdc-places-health-dashboard
    ```
 
 2. Create and activate a virtual environment:
