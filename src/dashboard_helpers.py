@@ -24,7 +24,8 @@ import pandas as pd
 # ----------------------------------------------------------------------------
 # Settings
 # ----------------------------------------------------------------------------
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "places_county_clean_wide.csv"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_PATH = DATA_DIR / "places_county_clean_wide.csv"
 
 # Column name -> label shown in the dashboard
 INDICATORS = {
@@ -67,8 +68,11 @@ def load_data(path=DATA_PATH):
     df = pd.read_csv(path, dtype={"locationid": str})
 
     counties = df[df["stateabbr"] != NATIONAL_ABBR].copy()
-    counties["county_label"] = counties["locationname"] + ", " + counties["stateabbr"]
-    counties = counties.sort_values(["statedesc", "locationname"]).reset_index(drop=True)
+    counties["county_label"] = (
+        counties["locationname"] + ", " + counties["stateabbr"]
+    )
+    counties = counties.sort_values(["statedesc", "locationname"])
+    counties = counties.reset_index(drop=True)
 
     national = area_averages(counties)
     return counties, national
@@ -201,7 +205,9 @@ def scope_summary(counties, national=None):
                 "Median county (%)": round(values.median(), 1),
                 "Lowest (%)": round(values.min(), 1),
                 "Highest (%)": round(values.max(), 1),
-                "U.S. average (%)": round(national[col], 1) if national is not None else None,
+                "U.S. average (%)": (
+                    round(national[col], 1) if national is not None else None
+                ),
             }
         )
     return pd.DataFrame(rows)

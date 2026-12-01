@@ -93,8 +93,11 @@ cdc-places-health-dashboard/
 ├── notebooks/         # Data exploration and validation
     ├──data_exploration.ipynb
     ├──dashboard_validation.ipynb
-├── src/               # Data cleaning script and dashboard helper functions
-├── app.py             # Streamlit dashboard
+├── src/
+    ├──clean_data.py          # Cleans the raw CDC download into data/
+    ├──dashboard_helpers.py   # Loads the data and calculates averages
+    ├──charts.py              # Builds each dashboard chart
+├── app.py             # Streamlit dashboard (page layout, filters and text)
 ├── requirements.txt   # Project dependencies
 └── README.md
 ```
