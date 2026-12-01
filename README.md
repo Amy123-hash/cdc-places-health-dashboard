@@ -54,7 +54,7 @@ To regenerate the cleaned files from the raw CDC data:
    python src/clean_data.py <raw_file.csv> data
    ```
 
-The script keeps the three dashboard indicators (`DIABETES`, `OBESITY`, `ACCESS2`), removes missing and duplicate rows, and writes both CSVs to the `data/` folder.
+The script keeps the three dashboard indicators (`DIABETES`, `OBESITY`, `ACCESS2`), removes missing and duplicate rows, and writes the county and national CSVs to the `data/` folder.
 
 
 ## Dashboard
@@ -71,14 +71,15 @@ Use the sidebar to pick a state (or all states), an indicator, and any counties 
 
 How the numbers are calculated:
 
-- State and U.S. averages are population-weighted: each county's estimate is weighted by its adult population (`totalpop18plus`), so large counties count more than small ones. The uninsured measure covers ages 18-64, but the file only has the 18+ population, so that is used as the weight for all three indicators.
-- These averages are calculated from the county estimates, so they are close to, but not exactly the same as, CDC's own state and national estimates. The U.S. average covers every state in the file plus DC (Kentucky and Pennsylvania are not included).
+- State averages are population-weighted: each county's estimate is weighted by its adult population (`totalpop18plus`), so large counties count more than small ones. The uninsured measure covers ages 18-64, but the file only has the 18+ population, so that is used as the weight for all three indicators.
+- State averages are calculated from the county estimates, so they are close to, but not exactly the same as, CDC's own state estimates.
+- The U.S. numbers (the all-states headline numbers, the dotted U.S. lines and the "vs U.S." comparisons) are CDC's own national estimate from `data/places_national_clean.csv`. If that file is missing, the dashboard falls back to the population-weighted average of all counties in the file.
 - The State summaries tab also shows the simple county average, where every county counts the same, and the median county.
 - The map needs an internet connection the first time it loads, to download county outlines.
 
 ## Technologies
 
-- Python
+- Python 3.12 or newer
 - pandas
 - Plotly
 - Streamlit
@@ -89,12 +90,15 @@ How the numbers are calculated:
 
 ```
 cdc-places-health-dashboard/
-├── data/              # Place the downloaded PLACES CSV here (not tracked in Git)
+├── data/              # Cleaned CDC PLACES files (county and national) used by the dashboard
 ├── notebooks/         # Data exploration and validation
     ├──data_exploration.ipynb
     ├──dashboard_validation.ipynb
-├── src/               # Data cleaning script and dashboard helper functions
-├── app.py             # Streamlit dashboard
+├── src/
+    ├──clean_data.py          # Cleans the raw CDC download into data/
+    ├──dashboard_helpers.py   # Loads the data and calculates averages
+    ├──charts.py              # Builds each dashboard chart
+├── app.py             # Streamlit dashboard (page layout, filters and text)
 ├── requirements.txt   # Project dependencies
 └── README.md
 ```
@@ -108,7 +112,7 @@ cdc-places-health-dashboard/
    cd cdc-places-health-dashboard
    ```
 
-2. Create and activate a virtual environment:
+2. Create and activate a virtual environment (Python 3.12 or newer):
 
    ```bash
    python -m venv venv
@@ -116,13 +120,13 @@ cdc-places-health-dashboard/
    venv\Scripts\activate         # Windows
    ```
 
-3. Install dependencies:
+3. Install the pinned dependencies:
 
    ```bash
    pip install -r requirements.txt
    ```
 
-4. Download the data into `data/`.
+4. The cleaned data is already in `data/`, so there is nothing to download. To rebuild it from a fresh CDC export, see [Getting the data](#getting-the-data).
 
 5. Explore the data in the notebook:
 
