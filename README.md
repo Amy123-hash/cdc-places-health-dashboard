@@ -71,8 +71,9 @@ Use the sidebar to pick a state (or all states), an indicator, and any counties 
 
 How the numbers are calculated:
 
-- State and U.S. averages are population-weighted: each county's estimate is weighted by its adult population (`totalpop18plus`), so large counties count more than small ones. The uninsured measure covers ages 18-64, but the file only has the 18+ population, so that is used as the weight for all three indicators.
-- These averages are calculated from the county estimates, so they are close to, but not exactly the same as, CDC's own state and national estimates. The U.S. average covers every state in the file plus DC (Kentucky and Pennsylvania are not included).
+- State averages are population-weighted: each county's estimate is weighted by its adult population (`totalpop18plus`), so large counties count more than small ones. The uninsured measure covers ages 18-64, but the file only has the 18+ population, so that is used as the weight for all three indicators.
+- State averages are calculated from the county estimates, so they are close to, but not exactly the same as, CDC's own state estimates.
+- The U.S. numbers (the all-states headline numbers, the dotted U.S. lines and the "vs U.S." comparisons) are CDC's own national estimate from `data/places_national_clean.csv`. If that file is missing, the dashboard falls back to the population-weighted average of all counties in the file.
 - The State summaries tab also shows the simple county average, where every county counts the same, and the median county.
 - The map needs an internet connection the first time it loads, to download county outlines.
 

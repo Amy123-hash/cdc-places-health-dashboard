@@ -20,6 +20,7 @@ from src.charts import (
     state_bar_chart,
 )
 from src.dashboard_helpers import (
+    CDC_NATIONAL,
     INDICATORS,
     SHORT_LABELS,
     area_averages,
@@ -97,12 +98,10 @@ indicator_label = INDICATORS[indicator]
 
 if state == ALL_STATES:
     in_view = counties
-    area_name = "U.S."
     scope_name = "all states"
-    avg_label = "U.S. avg"
+    avg_label = "U.S."
 else:
     in_view = counties[counties["statedesc"] == state]
-    area_name = state
     scope_name = state
     avg_label = f"{state} avg"
 
@@ -122,8 +121,18 @@ st.sidebar.caption(
     "small differences between counties with caution."
 )
 
-national_values = national if national is not None else {}
-in_view_averages = area_averages(in_view)
+# U.S. benchmark: CDC's national estimate, or the weighted average of all
+# counties if the national file is missing
+us_is_cdc = national.name == CDC_NATIONAL
+us_source = "CDC's national estimate" if us_is_cdc else "the average of all counties"
+
+if state == ALL_STATES:
+    # The U.S. headline numbers are the benchmark itself
+    headline = national
+    headline_name = "U.S. (CDC)" if us_is_cdc else "U.S. average"
+else:
+    headline = area_averages(in_view)
+    headline_name = f"{state} average"
 
 # ----------------------------------------------------------------------------
 # Header and headline numbers
@@ -137,24 +146,37 @@ st.write(
 
 metric_columns = st.columns(len(INDICATORS))
 for column, (col, label) in zip(metric_columns, INDICATORS.items()):
-    average = in_view_averages[col]
+    value = headline[col]
     delta = None
-    if state != ALL_STATES and col in national_values:
-        us_value = national_values[col]
-        delta = f"{average - us_value:+.1f} pts vs U.S. ({us_value:.1f}%)"
+    if state == ALL_STATES and us_is_cdc:
+        help_text = (
+            f"CDC's national estimate (95% CI {national[f'{col}_low']:.1f} "
+            f"to {national[f'{col}_high']:.1f}%)."
+        )
+    elif state == ALL_STATES:
+        help_text = (
+            "Average of all the county estimates, weighted by each county's "
+            "adult population."
+        )
+    else:
+        us_value = national[col]
+        delta = f"{value - us_value:+.1f} pts vs U.S. ({us_value:.1f}%)"
+        help_text = (
+            "Average of the county estimates, weighted by each county's adult "
+            "population. It's close to, but not the same as, CDC's own state "
+            f"rate. The U.S. comparison uses {us_source}."
+        )
     column.metric(
-        label=f"{label}: {area_name} average",
-        value=f"{average:.1f}%",
+        label=f"{label}: {headline_name}",
+        value=f"{value:.1f}%",
         delta=delta,
         delta_color="inverse",  # higher is worse for all three indicators
-        help="Average of the county estimates, weighted by each county's adult "
-        "population. It's close to, but not the same as, CDC's own state or "
-        "national rate.",
+        help=help_text,
         border=True,
     )
 
-avg_value = in_view_averages[indicator]
-national_value = national_values.get(indicator)
+avg_value = headline[indicator]
+national_value = national.get(indicator)
 # In the all-states view the average line already is the U.S. line,
 # so don't draw it twice
 national_line = national_value if state != ALL_STATES else None
@@ -287,12 +309,12 @@ with tab_selected:
     else:
         table = comparison_table(selected, counties)
 
-        fig = selected_counties_chart(selected, table, national_values)
+        fig = selected_counties_chart(selected, table, national)
         st.plotly_chart(fig, theme=None)
         st.caption(
             "Orange dots are the county estimates with their 95% confidence intervals. "
             "Gray diamonds are the average for that county's state. "
-            "The dotted line is the U.S. average."
+            f"The dotted line is the U.S. value, from {us_source}."
         )
 
         st.markdown("**Comparison table**")
@@ -308,6 +330,11 @@ with tab_selected:
 with tab_states:
     st.subheader(f"Summary for {scope_name}")
     st.dataframe(scope_summary(in_view, national), hide_index=True)
+    if state == ALL_STATES and us_is_cdc:
+        st.caption(
+            "The U.S. column comes straight from CDC's national file, so it "
+            "differs slightly from the weighted average of the counties shown here."
+        )
 
     st.subheader(f"{indicator_label}: state comparison")
     st.info(MISSING_STATES_NOTE)
@@ -348,9 +375,9 @@ with tab_states:
         },
     )
     st.caption(
-        "State and U.S. averages are county estimates weighted by adult population, "
-        "so big counties count more. County average is the simple average, where "
-        "every county counts the same."
+        "State averages are county estimates weighted by adult population, so "
+        "big counties count more. County average is the simple average, where "
+        f"every county counts the same. The U.S. line is {us_source}."
     )
 
 # ----------------------------------------------------------------------------

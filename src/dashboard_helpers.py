@@ -13,8 +13,11 @@ Notes on the data
   (totalpop18plus), so a county with 5 million adults counts more than one with
   500. The uninsured measure only covers ages 18-64, but the file only has the
   18+ population, so we use that as the weight for all three indicators.
-- These averages are calculated from the county estimates. They are close to,
-  but not the same as, CDC's own state or national estimates.
+- State averages are calculated from the county estimates. They are close
+  to, but not the same as, CDC's own state estimates.
+- The U.S. numbers come from CDC's national estimate in
+  places_national_clean.csv. If that file is missing, we fall back to the
+  population-weighted average of all the counties.
 """
 
 from pathlib import Path
@@ -26,6 +29,7 @@ import pandas as pd
 # ----------------------------------------------------------------------------
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DATA_PATH = DATA_DIR / "places_county_clean_wide.csv"
+NATIONAL_PATH = DATA_DIR / "places_national_clean.csv"
 
 # Column name -> label shown in the dashboard
 INDICATORS = {
@@ -48,13 +52,17 @@ WEIGHT_COL = "totalpop18plus"
 # We drop it if it's there, so it never gets counted as a county.
 NATIONAL_ABBR = "US"
 
+# Names for where the U.S. numbers came from (stored as the Series name)
+CDC_NATIONAL = "CDC national estimate"
+COUNTY_NATIONAL = "Weighted average of all counties"
+
 
 # ----------------------------------------------------------------------------
 # Loading
 # ----------------------------------------------------------------------------
-def load_data(path=DATA_PATH):
+def load_data(path=DATA_PATH, national_path=NATIONAL_PATH):
     """
-    Read the cleaned wide file.
+    Read the cleaned county file and the U.S. benchmark.
 
     Returns
     -------
@@ -62,8 +70,11 @@ def load_data(path=DATA_PATH):
         One row per county, with an extra "county_label" column like
         "Autauga, AL" for dropdowns and charts.
     national : Series
-        The U.S. average of each indicator, weighted by adult population
-        (every state in the file plus DC).
+        The U.S. value of each indicator. This is CDC's national estimate
+        (with its 95% CI in the <indicator>_low and _high entries) when
+        places_national_clean.csv is available. Otherwise it's the
+        population-weighted average of all the counties. national.name says
+        which one it is (CDC_NATIONAL or COUNTY_NATIONAL).
     """
     df = pd.read_csv(path, dtype={"locationid": str})
 
@@ -74,8 +85,36 @@ def load_data(path=DATA_PATH):
     counties = counties.sort_values(["statedesc", "locationname"])
     counties = counties.reset_index(drop=True)
 
-    national = area_averages(counties)
+    national = load_national(national_path)
+    if national is None:
+        national = area_averages(counties)
+        national.name = COUNTY_NATIONAL
     return counties, national
+
+
+def load_national(path=NATIONAL_PATH):
+    """
+    Read CDC's national estimate for each indicator and its 95% CI.
+
+    Returns a Series named CDC_NATIONAL, or None if the file is missing or
+    doesn't have a value for every indicator.
+    """
+    path = Path(path)
+    if not path.exists():
+        return None
+
+    df = pd.read_csv(path, dtype={"locationid": str})
+    us_rows = df[df["stateabbr"] == NATIONAL_ABBR]
+    if us_rows.empty:
+        return None
+
+    columns = [c for col in INDICATORS for c in (col, f"{col}_low", f"{col}_high")]
+    columns = [c for c in columns if c in us_rows.columns]
+    national = us_rows.iloc[0][columns].astype(float)
+    if national.reindex(list(INDICATORS)).isna().any():
+        return None
+    national.name = CDC_NATIONAL
+    return national
 
 
 # ----------------------------------------------------------------------------
@@ -190,8 +229,12 @@ def scope_summary(counties, national=None):
     """
     Summary of every indicator for the counties currently in view: number of
     counties, population-weighted average, simple county average, median,
-    lowest, highest, and the U.S. average for reference.
+    lowest, highest, and the U.S. value for reference.
     """
+    us_column = "U.S. (%)"
+    if national is not None and national.name == CDC_NATIONAL:
+        us_column = "U.S., CDC estimate (%)"
+
     averages = area_averages(counties)
     rows = []
     for col, label in INDICATORS.items():
@@ -205,7 +248,7 @@ def scope_summary(counties, national=None):
                 "Median county (%)": round(values.median(), 1),
                 "Lowest (%)": round(values.min(), 1),
                 "Highest (%)": round(values.max(), 1),
-                "U.S. average (%)": (
+                us_column: (
                     round(national[col], 1) if national is not None else None
                 ),
             }
