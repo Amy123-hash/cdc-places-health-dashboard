@@ -54,7 +54,7 @@ To regenerate the cleaned files from the raw CDC data:
    python src/clean_data.py <raw_file.csv> data
    ```
 
-The script keeps the three dashboard indicators (`DIABETES`, `OBESITY`, `ACCESS2`), removes missing and duplicate rows, and writes both CSVs to the `data/` folder.
+The script keeps the three dashboard indicators (`DIABETES`, `OBESITY`, `ACCESS2`), removes missing and duplicate rows, and writes the county and national CSVs to the `data/` folder.
 
 
 ## Dashboard
@@ -78,7 +78,7 @@ How the numbers are calculated:
 
 ## Technologies
 
-- Python
+- Python 3.12 or newer
 - pandas
 - Plotly
 - Streamlit
@@ -89,7 +89,7 @@ How the numbers are calculated:
 
 ```
 cdc-places-health-dashboard/
-├── data/              # Place the downloaded PLACES CSV here (not tracked in Git)
+├── data/              # Cleaned CDC PLACES files (county and national) used by the dashboard
 ├── notebooks/         # Data exploration and validation
     ├──data_exploration.ipynb
     ├──dashboard_validation.ipynb
@@ -108,7 +108,7 @@ cdc-places-health-dashboard/
    cd cdc-places-health-dashboard
    ```
 
-2. Create and activate a virtual environment:
+2. Create and activate a virtual environment (Python 3.12 or newer):
 
    ```bash
    python -m venv venv
@@ -116,13 +116,13 @@ cdc-places-health-dashboard/
    venv\Scripts\activate         # Windows
    ```
 
-3. Install dependencies:
+3. Install the pinned dependencies:
 
    ```bash
    pip install -r requirements.txt
    ```
 
-4. Download the data into `data/`.
+4. The cleaned data is already in `data/`, so there is nothing to download. To rebuild it from a fresh CDC export, see [Getting the data](#getting-the-data).
 
 5. Explore the data in the notebook:
 
