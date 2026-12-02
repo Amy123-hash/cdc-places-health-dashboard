@@ -9,6 +9,17 @@ The notebooks document the analytical work that support the interactive Streamli
 Purpose: Explore and characterize the cleaned CDC PLACES county-level dataset.
 
 Includes:
+- Structure of each dataset
+- Geographic coverage
+- Data quality checks
+- Distributions and visualizations of the health estimates
+- Indicator differences across counties and states
+    - Identifying counties with the highest and lowest estimates.
+    - Identifying the mean of each county-level estimate per state.
+- Relationships between each health indicator
+    - Diabetes and obesity
+    - Diabetes and lack of health insurance
+    - Obesity and lack of health insurance
 
 ### ```dashboard_validation.ipynb```
 Purpose: Independently evaluate the accuracy and consistency of the data and calculations used in the Streamlit dashboard.
