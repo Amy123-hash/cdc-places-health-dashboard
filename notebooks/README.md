@@ -1,8 +1,8 @@
 # Notebooks
 
-This folder contains the data exploration analysis and validation notebooks for the County-Level Chronic Disease Dashboard with CDC PLACES Data project.
+This folder contains the data exploration notebook for the County-Level Chronic Disease Dashboard with CDC PLACES Data project.
 
-The notebooks document the analytical work that support the interactive Streamlit dashboard.
+The notebook documents the analytical work that support the interactive Streamlit dashboard.
 
 ## Files
 ### ```data_exploration.ipynb```
@@ -20,11 +20,6 @@ Includes:
     - Diabetes and obesity
     - Diabetes and lack of health insurance
     - Obesity and lack of health insurance
-
-### ```dashboard_validation.ipynb```
-Purpose: Independently evaluate the accuracy and consistency of the data and calculations used in the Streamlit dashboard.
-
-Includes:
 
 ## Data Sources
 The notebooks use the cleaned datasets included in the project's ```data/``` directory:
