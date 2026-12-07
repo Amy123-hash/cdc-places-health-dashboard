@@ -76,7 +76,24 @@ How the numbers are calculated:
 - The U.S. numbers (the all-states headline numbers, the dotted U.S. lines and the "vs U.S." comparisons) are CDC's own national estimate from `data/places_national_clean.csv`. If that file is missing, the dashboard falls back to the population-weighted average of all counties in the file.
 - The State summaries tab also shows the simple county average, where every county counts the same, and the median county.
 - The map needs an internet connection the first time it loads, to download county outlines.
+  
+## Limitations
 
+- Values are model-based estimates, not direct counts. Small counties have wide confidence intervals.
+- One year of data (2023 estimates, 2025 release), at county level, so results can't show cause or individual risk.
+- Kentucky and Pennsylvania are not included because CDC did not provide these measures for them.
+- Connecticut (planning regions) and two Alaska areas appear blank on the map because the map outlines use older boundaries.
+
+## AI Use
+
+See [AI_USAGE.md](AI_USAGE.md) for the models, key prompts, what AI did and didn't do, and how we checked its work.
+
+## Contributions
+
+- **Afrah Beshir:** data cleaning and preparation, data documentation
+- **Van Mont:** Streamlit dashboard, charts and helper code
+- **Taylor DiMenna:** data exploration notebook, presentation slides, and poster
+    
 ## Technologies
 
 - Python 3.12 or newer
