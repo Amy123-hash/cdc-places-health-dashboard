@@ -136,6 +136,7 @@ cdc-places-health-dashboard/
    ```bash
    python -m venv venv
    source venv/bin/activate        # macOS/Linux
+   source venv/Scripts/activate    # Git for Windows
    .\venv\Scripts\Activate.ps1     # Windows Powershell
    ```
 
