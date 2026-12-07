@@ -151,8 +151,4 @@ Open a second terminal
 
 ## Project Status
 
-Currently in development.
-
-## License
-
-To be determined by the team.
+Final project, completed December 2026
