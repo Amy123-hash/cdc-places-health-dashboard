@@ -89,3 +89,47 @@ After I pushed the three Dec 1 commits, my terminal showed that git pull had bro
 - Values are model-based estimates, not direct counts, so small counties have wide confidence intervals.
 - One year of data (2023 estimates, 2025 release), at county level, so it can't show cause or individual risk.
 - No data for Kentucky and Pennsylvania. Connecticut uses planning regions and Alaska uses boroughs, so a few areas show blank on the map.
+
+---
+
+# Data exploration and Instructions for Running the Project (in README.md) - Taylor DiMenna
+## Model:
+ChatGPT (GPT-5.6 Luna)
+
+## What AI Did vs What We Did:
+
+| AI | Us |
+|---|---|
+| Helped draft which visualizations to create from ```data\``` | Went through its suggestions and wrote decided which were most important to incorporate |
+| Helped debug one visualization within ```data_exploration.ipynb``` (Identifying the counties with the highest and lowest indicator estimates) | Went through its code suggestions, made edits, tested, and made any smaller edits as needed |
+| Fixed Path within ```data_exploration.ipynb``` | Confirmed its effectiveness by running again and editing as needed |
+| Check and update the directions for running the project within ```README.md``` | Checked correctness as I made the updates, eventually went through the entire process to confirm its effectiveness |
+
+## Key Prompts Used:
+1) Help me brainstorm the most important visualizations for this health data. I want to make sure to compare the three indicators and show geographic differences.
+2) I'm getting an error when I try to run my jupyter notebook. Can you go through this portion of code to see if there is an issue here causing the error?
+    - Here, the problem ended up being in Path
+3) Referencing the existing directions on running the repository, I need to add two packages to ```requirements.txt```. How can I determine which package versions I have been using?
+4) I reached the scrollback limit on my terminal. Is there a command to only have the version returned?
+
+## Where AI Output Went Wrong or Got Corrected?:
+When trying to determine which package versions I used to then add to ```requirements.txt``` with prompt #3 (see above), ChatGPT instructed me to open the terminal within VS Code and run:
+
+    ```bash
+    python -m pip show matplotlib seaborn
+    ```
+
+This was effective in displaying the version for seaborn, however was unsuccesful for matplotlib. This command returned the entire terms and conditions for matplotlib which was very long. The version would have been listed at the top of the response, however it was too long, and my VS Code terminal had reached its scrollback limit. This discarded the older lines, making me unable to see the printed version.
+
+After determining this and using prompt #4 (see above), ChatGPT instucted me to run:
+
+    ```bash
+    python -c "import matplotlib; print(matplotlib.__version__)"
+    ```
+
+This ended up working and allowed me to add the correct version of matplotlib to ```requirements.txt```.
+
+## How We Double Checked:
+- Read through its visualization suggestions before blindly following them.
+- Checking all code provided by AI, not only to make sure that it was understood, but also that it was correct.
+- Started fresh and followed all of the directions on running the project added to ```README.md```.
