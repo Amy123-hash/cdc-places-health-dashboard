@@ -80,10 +80,10 @@ How the numbers are calculated:
 ## Technologies
 
 - Python 3.12 or newer
-- pandas
-- Plotly
-- Streamlit
-- Jupyter (for the exploration notebook)
+- pandas, NumPy
+- Plotly and Streamlit (dashboard)
+- matplotlib and seaborn (exploration notebook)
+- Jupyter
 - GitHub
 
 ## Repository Structure
@@ -98,7 +98,8 @@ cdc-places-health-dashboard/
     ├──dashboard_helpers.py    # Loads the data and calculates averages
     ├──charts.py               # Builds each dashboard chart
 ├── .gitgnore          # Aspects of project that git should ignore
-├── AI_USAGE.md        # All AI assistance used
+├── .streamlit/config.toml   # Streamlit settings
+├── AI_USAGE.md              # How we used AI
 ├── app.py             # Streamlit dashboard (page layout, filters and text)
 ├── requirements.txt   # Project dependencies
 └── README.md          # Project overview and setup instuctions
