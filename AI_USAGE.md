@@ -1,5 +1,4 @@
-# Document AI usage here
-
+# Dashboard development - Van Mont
 ## MODELS:
 
 - Claude by Anthropic
@@ -44,3 +43,49 @@ After I pushed the three Dec 1 commits, my terminal showed that git pull had bro
 - Before-and-after snapshot of the 7 combinations when the chart code moved
 - Removed the national file to test the fallback
 - Pushed commits compared with the tested versions
+
+---
+
+# Data cleaning and preparation - Afrah Beshir
+
+## Model
+
+- Claude by Anthropic, used in the Claude app (configured model: Claude Sonnet 5.5). 
+- Claude worked in a cloud workspace with no access to the full CDC file, so it tested code on small made-up samples only. All runs on the real data were done by us in Google Colab.
+
+## What AI did and what we did
+
+| AI | Us |
+|---|---|
+| Drafted `src/clean_data.py` and its revisions | Ran it on the full CDC file in Colab and pasted the output back |
+| Drafted the main README and `data/README.md` | Decided what to commit and uploaded the cleaned files to GitHub |
+| Drafted starter exploration notebook code | Ran it, and the team used a teammate's notebook for the final analysis |
+| Helped debug Colab and GitHub errors from pasted error messages | Judged what the results meant and which fixes to keep |
+| Drafted slide and poster wording | Edited it and chose what to present |
+
+## Key Prompts Used
+
+- The population column is blank for most counties. Could the commas in the numbers be causing it?
+- The national estimates are missing from the cleaned data. Fix the cleaning script so the dashboard can use them.
+- Why does Pennsylvania appear in the raw data if it is missing from the cleaned file?
+
+## Where AI output went wrong or got corrected
+
+- **Blank population column.** The first script turned numbers like "58,805" into blanks. A teammate noticed in the dashboard. We fixed it by stripping the commas, and population is now complete.
+- **Fake "United States" state.** The first script treated CDC's national summary row as a county, creating a fake state with 335 million people. We spotted it in the output and removed it. That later cost us the national estimate the dashboard needed, so the script now saves it separately in `places_national_clean.csv`.
+- **Kentucky and Pennsylvania.** The AI's first guess was that they were missing one measure. The data showed they have none of the three, and CDC's release notes confirm no 2023 estimates for these states. We documented it instead of "fixing" it.
+- **Setup mistakes.** An old script version kept running in Colab, a placeholder filename caused "file not found," and a cut-off file upload caused a parser error. We re-downloaded the data and reran.
+- **Untested charts.** The AI could only test on fake data and could not run the plotting libraries, so we ran everything on the real data.
+
+## How we double-checked
+
+- Row counts at each step: 229,298 raw rows, 17,748 after keeping the three indicators, 17,736 after removing the national row and empty rows, 2,956 areas in the final file.
+- After cleaning: no duplicate IDs, no missing values, no "United States" row, no blank population, 49 states/DC.
+- Reloaded the published files directly from GitHub and repeated the checks.
+- Looked at the raw Kentucky and Pennsylvania rows and read CDC's release notes.
+
+## Project limitations (data side)
+
+- Values are model-based estimates, not direct counts, so small counties have wide confidence intervals.
+- One year of data (2023 estimates, 2025 release), at county level, so it can't show cause or individual risk.
+- No data for Kentucky and Pennsylvania. Connecticut uses planning regions and Alaska uses boroughs, so a few areas show blank on the map.
