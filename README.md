@@ -91,16 +91,17 @@ How the numbers are calculated:
 ```
 cdc-places-health-dashboard/
 ├── data/              # Cleaned CDC PLACES files (county and national) used by the dashboard
-├── notebooks/         # Data exploration and validation
-    ├──data_exploration.ipynb
-    ├──dashboard_validation.ipynb
+├── notebooks/         
+    ├──data_exploration.ipynb  # Data exploration
 ├── src/
-    ├──clean_data.py          # Cleans the raw CDC download into data/
-    ├──dashboard_helpers.py   # Loads the data and calculates averages
-    ├──charts.py              # Builds each dashboard chart
+    ├──clean_data.py           # Cleans the raw CDC download into data/
+    ├──dashboard_helpers.py    # Loads the data and calculates averages
+    ├──charts.py               # Builds each dashboard chart
+├── .gitgnore          # Aspects of project that git should ignore
+├── AI_USAGE.md        # All AI assistance used
 ├── app.py             # Streamlit dashboard (page layout, filters and text)
 ├── requirements.txt   # Project dependencies
-└── README.md
+└── README.md          # Project overview and setup instuctions
 ```
 
 ## Running the Project
@@ -108,7 +109,7 @@ cdc-places-health-dashboard/
 1. Clone the repository and move into it:
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/Amy123-hash/cdc-places-health-dashboard.git
    cd cdc-places-health-dashboard
    ```
 
@@ -116,26 +117,27 @@ cdc-places-health-dashboard/
 
    ```bash
    python -m venv venv
-   source venv/bin/activate      # macOS/Linux
-   venv\Scripts\activate         # Windows
+   source venv/bin/activate        # macOS/Linux
+   .\venv\Scripts\Activate.ps1     # Windows Powershell
    ```
 
 3. Install the pinned dependencies:
 
    ```bash
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
 
 4. The cleaned data is already in `data/`, so there is nothing to download. To rebuild it from a fresh CDC export, see [Getting the data](#getting-the-data).
 
-5. Explore the data in the notebook:
+5. Explore the data within the notebook:
+From the repository root, run:
 
    ```bash
    jupyter notebook notebooks/data_exploration.ipynb
    ```
 
 6. Launch the dashboard:
-
+Open a second terminal 
    ```bash
    streamlit run app.py
    ```
