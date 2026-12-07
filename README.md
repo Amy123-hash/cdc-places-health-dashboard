@@ -114,7 +114,7 @@ cdc-places-health-dashboard/
     ├──clean_data.py           # Cleans the raw CDC download into data/
     ├──dashboard_helpers.py    # Loads the data and calculates averages
     ├──charts.py               # Builds each dashboard chart
-├── .gitgnore          # Aspects of project that git should ignore
+├── .gitignore          # Aspects of project that git should ignore
 ├── .streamlit/config.toml   # Streamlit settings
 ├── AI_USAGE.md              # How we used AI
 ├── app.py             # Streamlit dashboard (page layout, filters and text)
@@ -155,7 +155,22 @@ From the repository root, run:
    ```
 
 6. Launch the dashboard:
-Open a second terminal 
+
+   Open a second terminal and navigate to repository
+
+   ```bash
+   cd cdc-places-health-dashboard
+   ```
+
+   Activate the activate the virtual environment:
+
+   ```bash
+   source venv/bin/activate        # macOS/Linux
+   .\venv\Scripts\Activate.ps1     # Windows Powershell   
+   ```
+
+   Launch the dashboard itself
+
    ```bash
    streamlit run app.py
    ```
