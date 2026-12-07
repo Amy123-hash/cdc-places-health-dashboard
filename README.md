@@ -131,31 +131,36 @@ cdc-places-health-dashboard/
    cd cdc-places-health-dashboard
    ```
 
-2. Create and activate a virtual environment (Python 3.12 or newer):
+2. Create virtual environment (Python 3.12 or newer):
 
    ```bash
    python -m venv venv
+   ```
+
+3. Activate virtual environment (Python 3.12 or newer):
+
+   ```bash
    source venv/bin/activate        # macOS/Linux
    source venv/Scripts/activate    # Git for Windows
    .\venv\Scripts\Activate.ps1     # Windows Powershell
    ```
 
-3. Install the pinned dependencies:
+4. Install the pinned dependencies:
 
    ```bash
    python -m pip install -r requirements.txt
    ```
 
-4. The cleaned data is already in `data/`, so there is nothing to download. To rebuild it from a fresh CDC export, see [Getting the data](#getting-the-data).
+5. The cleaned data is already in `data/`, so there is nothing to download. To rebuild it from a fresh CDC export, see [Getting the data](#getting-the-data).
 
-5. Explore the data within the notebook:
+6. Explore the data within the notebook:
 From the repository root, run:
 
    ```bash
    jupyter notebook notebooks/data_exploration.ipynb
    ```
 
-6. Launch the dashboard:
+7. Launch the dashboard:
 
    Open a second terminal and navigate to repository
 
@@ -163,11 +168,18 @@ From the repository root, run:
    cd cdc-places-health-dashboard
    ```
 
-   Activate the activate the virtual environment:
+   Create virtual environment (Python 3.12 or newer):
+
+   ```bash
+   python -m venv venv
+   ```
+
+   Activate virtual environment (Python 3.12 or newer):
 
    ```bash
    source venv/bin/activate        # macOS/Linux
-   .\venv\Scripts\Activate.ps1     # Windows Powershell   
+   source venv/Scripts/activate    # Git for Windows
+   .\venv\Scripts\Activate.ps1     # Windows Powershell
    ```
 
    Launch the dashboard itself
