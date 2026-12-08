@@ -1,5 +1,6 @@
-# src/
+# CDC PLACES Health Dashboard: Source Code
 
+## src/
 Python modules used by the dashboard and the data pipeline.
 
 | File | Purpose |
