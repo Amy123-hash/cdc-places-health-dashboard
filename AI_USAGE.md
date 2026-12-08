@@ -33,7 +33,7 @@ Claude built everything in one big `app.py`, which grew to around 160 lines, wit
 
 Because of this we moved the chart code into `src/charts.py`
 
-After I pushed the three Dec 1 commits, my terminal showed that git pull had brought in new commits from other froup members first. Claude told me not to merge yet because it thought its zips might have overwritten their README edits. I then compared the branch with main and found the zips were built on that same commit, so nothing of theirs was lost. I merged after that.
+After I pushed the three Dec 1 commits, my terminal showed that git pull had brought in new commits from other group members first. Claude told me not to merge yet because it thought its zips might have overwritten their README edits. I then compared the branch with main and found the zips were built on that same commit, so nothing of theirs was lost. I merged after that.
 
 ## How We Double Checked:
 
